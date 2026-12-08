@@ -1,0 +1,8 @@
+,count
+tests,1134
+engle_granger_A_on_B,110
+engle_granger_B_on_A,131
+johansen,197
+EG both directions,76
+EG (A on B) and Johansen,80
+all three,61

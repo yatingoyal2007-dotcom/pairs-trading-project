@@ -1,0 +1,26 @@
+{
+  "selections": 19,
+  "labelled": 18,
+  "failure_rate": 0.2222222222222222,
+  "auc": 0.3214285714285714,
+  "brier_model": 0.27180295608604843,
+  "brier_base": 0.2481597450749187,
+  "fail_kept": 0.25,
+  "n_kept": 4,
+  "fail_skipped": 0.21428571428571427,
+  "n_skipped": 14,
+  "all_pairs_no_cost": {
+    "annual_return": 0.007719886345994057,
+    "annual_vol": 0.03983123566482273,
+    "sharpe": 0.19381488465375266,
+    "max_drawdown": -0.05889223033830872
+  },
+  "random_median_sharpe": 0.059170999167972575,
+  "share_random_at_least_model": 0.966,
+  "selected_per_window": {
+    "2025-01-01": 3,
+    "2025-07-01": 2,
+    "2026-01-01": 3,
+    "2026-07-01": 11
+  }
+}
