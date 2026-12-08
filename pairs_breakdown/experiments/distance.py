@@ -11,7 +11,8 @@ Rules fixed before the first run:
 - Selection: the N pairs with the smallest SSD in each window. PRIMARY N = 6 (about the
   average number of cointegration selections, 90 / 14). Also reported: N = 3 and N = 10.
 - Trading: prices are scaled to 1 again on the first trading day; z = difference / sigma.
-  Equal rupee amounts long and short (beta = 1 on scaled prices).
+  One unit of each scaled price long and short (beta = 1), so the two legs start at about
+  equal rupee value.
 - PRIMARY rules, as in the paper: open at |z| > 2, close when the prices cross (z = 0),
   no stop-loss, no time stop, close at window end.
   Also reported: this project's rules (exit 0.5, stop 4, no time stop).
@@ -36,7 +37,7 @@ RULES = {"paper": {"entry": 2.0, "exit": 0.0, "stop": np.inf},
          "project": {"entry": 2.0, "exit": 0.5, "stop": 4.0}}
 
 
-def distance_table(prices, sectors, windows):
+def distance_table(prices, sectors, windows, min_share=0.95):
     """SSD and sigma of every same-sector pair in every formation window."""
     rows = []
     for w in windows:
@@ -46,7 +47,7 @@ def distance_table(prices, sectors, windows):
                 if a not in past or b not in past:
                     continue
                 pair = past[[a, b]].dropna()
-                if len(pair) < 0.95 * len(past):
+                if len(pair) < min_share * len(past):
                     continue
                 gap = pair[a] / pair[a].iloc[0] - pair[b] / pair[b].iloc[0]
                 rows.append({"sector": sector, "A": a, "B": b, **w,
@@ -77,7 +78,7 @@ def main():
     # same 18 windows as the held-back screening; the last one stops where the data stops
     windows = make_windows(prices.index[0], cfg["windows"]["formation_months"],
                            cfg["windows"]["step_months"], "2027-01-01")
-    table = distance_table(prices, cfg["sectors"], windows)
+    table = distance_table(prices, cfg["sectors"], windows, cfg["screening"]["min_data_share"])
     screening = pd.read_csv(DIR / "screening.csv",
                             parse_dates=["form_start", "obs_start", "obs_end"])
     lock = pd.Timestamp(cfg["windows"]["lock_from"])

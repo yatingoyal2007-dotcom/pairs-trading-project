@@ -21,7 +21,7 @@ both periods, so the cointegration screen itself added no value here.
 
 **Interactive results:** [open the dashboard](https://yatingoyal2007-dotcom.github.io/pairs-trading-project/)
 (equity curve, a z-score explorer for every selected pair and window, robustness heatmaps).
-It is a single page, [`docs/index.html`](docs/index.html), built from `results/` by `make dashboard`.
+It is a single page (source in `docs/index.html`) built from `results/` by `make dashboard`.
 
 ## Key results
 
@@ -39,7 +39,7 @@ It is a single page, [`docs/index.html`](docs/index.html), built from `results/`
 | 75 more pairs in 5 new sectors (138 total) | Model AUC 0.50 (95% interval 0.43–0.58) on 179 labels |
 | Robustness heatmaps (77 settings per panel) | No grid robust; best development setting (+2.3%) returned −0.4% held-back |
 | Expanding training window (yearly) | 63 pairs: +0.25% a year in 2018–24 vs −1.44% rolling, but −0.93% vs +0.17% held-back; no consistent winner |
-| Kalman-filter hedge ratio | −0.86% vs −1.44% a year in 2018–24, with half the trades; half of them hit the stop; still unprofitable |
+| Kalman-filter hedge ratio | −0.86% vs −1.44% a year in 2018–24 with 50 trades instead of 118, half of them stop-losses; still unprofitable |
 | Distance method (Gatev et al.) baseline | **Beat cointegration in both periods**: +0.80% vs −1.44% (2018–24) and +0.43% vs +0.17% held-back; small, Sharpe below 0.2 |
 | Johansen cross-check | Only 69% of Engle-Granger selections survive swapping A and B; filtering by Johansen helped in one period and hurt in the other |
 
