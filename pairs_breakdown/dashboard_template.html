@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Cointegrated pairs on the NSE: interactive results</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<style>
+  :root {
+    --surface: #101c33; --page: #0a1326; --ink: #e8edf6; --ink-2: #9aa8c0; --rule: #1f2f4d;
+    --control: #16243f; --control-line: #2c3f63;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+         font: 15px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  p.lead { color: var(--ink-2); margin: 0 0 24px; max-width: 760px; }
+  .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px;
+          padding: 20px; margin-bottom: 20px; }
+  .note { color: var(--ink-2); font-size: 13.5px; margin: 0 0 12px; max-width: 820px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;
+           margin-bottom: 20px; }
+  .tile { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+  .tile .label { color: var(--ink-2); font-size: 13px; }
+  .tile .value { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tile .sub { color: var(--ink-2); font-size: 12.5px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 8px; }
+  .filters label { font-size: 13px; color: var(--ink-2); display: flex; gap: 6px; align-items: center; }
+  select { font: inherit; font-size: 14px; color: var(--ink); padding: 5px 8px; border: 1px solid var(--control-line);
+           border-radius: 6px; background: var(--control); }
+  .seg { display: inline-flex; border: 1px solid var(--control-line); border-radius: 6px; overflow: hidden; }
+  .seg button { font: inherit; font-size: 13px; border: 0; background: var(--control); color: var(--ink);
+                padding: 5px 12px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--control-line); }
+  .seg button.on { background: #338ced; color: #fff; }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 13.5px; margin: 4px 0 4px; }
+  .facts b { font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); }
+  th { color: var(--ink-2); font-weight: 600; }
+  td.num, th.num { text-align: right; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  .chart { width: 100%; height: 380px; }
+  details { margin-top: 10px; font-size: 13.5px; }
+  footer { color: var(--ink-2); font-size: 13px; margin-top: 28px; }
+  a { color: #6aabf1; }
+  code { color: var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Predicting breakdown of cointegrated pairs (NSE)</h1>
+  <p class="lead">Interactive companion to the README. All numbers come from the saved results files;
+    nothing here is re-fitted. 2018–2024 is the development period; 2025 onwards was locked and run once.</p>
+
+  <div class="tiles" id="tiles"></div>
+
+  <section class="card">
+    <h2>Equity curve</h2>
+    <p class="note">Cumulative return in % of gross capital, equal weight per selected pair, 0.1% cost per leg
+      per side, no compounding. The shaded area is the held-back period.</p>
+    <div class="filters">
+      <label>Held-back rule
+        <select id="eqRule">
+          <option value="all pairs">All selected pairs</option>
+          <option value="lowest p-value">Lowest p-value only</option>
+          <option value="model filter">Breakdown-model filter</option>
+        </select>
+      </label>
+    </div>
+    <div id="equity" class="chart"></div>
+  </section>
+
+  <section class="card">
+    <h2>Pair explorer</h2>
+    <p class="note">Pick a six-month trading window and one of the pairs that passed the Engle-Granger test on the
+      24 months before it. The line is the spread's z-score using the formation mean and standard deviation.
+      Shaded spans are trades; the marker at the end shows why each trade closed.</p>
+    <div class="filters">
+      <label>Window <select id="pxWindow"></select></label>
+      <label>Pair <select id="pxPair"></select></label>
+    </div>
+    <div class="facts" id="pxFacts"></div>
+    <div id="pairChart" class="chart"></div>
+    <table id="pxTrades"></table>
+  </section>
+
+  <section class="card">
+    <h2>How trades ended</h2>
+    <p class="note">Count and average net return of trades by exit reason.</p>
+    <div class="filters">
+      <div class="seg" id="exPeriod">
+        <button data-v="dev" class="on">2018–2024</button><button data-v="held">2025 onwards</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px">
+      <div id="exCount" class="chart" style="height:300px"></div>
+      <div id="exMean" class="chart" style="height:300px"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Robustness heatmaps</h2>
+    <p class="note">Annual return (%) for each parameter setting. The outlined cell is the setting used in the
+      main study. A robust strategy would be positive across most cells, not just one corner.</p>
+    <div class="filters">
+      <label>Grid
+        <select id="gGrid">
+          <option value="A">Entry z × exit z</option>
+          <option value="B">Entry z × stop z</option>
+          <option value="C">Formation months × p-value cut-off</option>
+        </select>
+      </label>
+      <label>Universe
+        <select id="gUni"><option>original 63</option><option>all 138</option></select>
+      </label>
+      <div class="seg" id="gPeriod">
+        <button data-v="2019-2024" class="on">2019–2024</button><button data-v="2025-Nov2026">2025 – Nov 2026</button>
+      </div>
+    </div>
+    <div id="heat" class="chart" style="height:420px"></div>
+  </section>
+
+  <section class="card">
+    <h2>Method comparison</h2>
+    <p class="note">The same windows and costs with different ways of choosing pairs and setting the hedge ratio
+      (experiments 1, 5, 6 and 7). None reaches a Sharpe of 0.2 in development; the simple distance rule is the
+      only one positive in both periods.</p>
+    <div id="methods" class="chart" style="height:360px"></div>
+  </section>
+
+  <section class="card">
+    <h2>Expanding vs rolling formation window</h2>
+    <p class="note">Rolling: re-test on the last 24 months every six months. Expanding: each year, test on all
+      data since 2016 and trade the next calendar year.</p>
+    <div class="filters">
+      <label>Universe <select id="yUni"><option>original 63</option><option>all 138</option></select></label>
+    </div>
+    <div id="yearly" class="chart" style="height:340px"></div>
+  </section>
+
+  <footer>Built by <code>python -m pairs_breakdown.dashboard</code> from the files in <code>results/</code>.
+    Prices: Yahoo Finance adjusted closes. Not investment advice.</footer>
+</main>
+
+<script>
+const D = /*DATA*/null;
+const C = { s1: "#338ced", s2: "#e76624", s3: "#00a888", s4: "#d28e05", ink: "#e8edf6", ink2: "#9aa8c0",
+            grid: "#1c2b47", neg: "#eb6263", mid: "#2a3a58", pos: "#338ced", bg: "#101c33",
+            line: "#3a4d72", band: "#6f80a0", shade: "#16243f" };
+const REASON = { reverted: ["Reverted", C.s1], stop_loss: ["Stop-loss", C.s2],
+                 time_stop: ["Time stop", C.s3], window_end: ["Window end", C.s4] };
+const FONT = { family: '-apple-system, "Segoe UI", Helvetica, Arial, sans-serif', size: 12, color: C.ink };
+const CFG = { displaylogo: false, responsive: true,
+              modeBarButtonsToRemove: ["select2d", "lasso2d", "autoScale2d", "toggleSpikelines"] };
+const axis = extra => Object.assign({ gridcolor: C.grid, zerolinecolor: C.line, linecolor: C.line,
+                                      tickfont: { color: C.ink2 }, title: { font: { color: C.ink2 } } }, extra);
+const layout = extra => Object.assign({ font: FONT, paper_bgcolor: C.bg, plot_bgcolor: C.bg,
+  margin: { l: 56, r: 16, t: 16, b: 44 }, hoverlabel: { bgcolor: "#16243f", bordercolor: C.line, font: FONT },
+  modebar: { bgcolor: "rgba(0,0,0,0)", color: C.ink2, activecolor: C.ink },
+  legend: { orientation: "h", y: -0.18, x: 0 } }, extra);
+const pct = v => (v > 0 ? "+" : "") + v.toFixed(2) + "%";
+const seg = (id, fn) => document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => {
+  document.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle("on", x === b)); fn(); });
+const segVal = id => document.querySelector(`#${id} button.on`).dataset.v;
+
+// ---- tiles
+const S = D.summary;
+document.getElementById("tiles").innerHTML = [
+  ["Annual return, 2018–2024", pct(S.dev.ret), `Sharpe ${S.dev.sharpe} · ${S.trades_dev} trades`],
+  ["Annual return, held-back", pct(S.held.ret), `Sharpe ${S.held.sharpe} · 2025 – Nov 2026`],
+  ["Breakdown model AUC, held-back", S.auc_held.toFixed(2), "0.50 = coin flip"],
+  ["Pair-windows selected", D.pairs.length, `selected out of ${S.tests.toLocaleString("en")} tests`],
+].map(([l, v, s]) => `<div class="tile"><div class="label">${l}</div><div class="value">${v}</div>
+  <div class="sub">${s}</div></div>`).join("");
+
+// ---- equity
+function drawEquity() {
+  const rule = document.getElementById("eqRule").value, e = D.equity, h = e.held[rule];
+  const lockX = h.x[0];
+  Plotly.react("equity", [
+    { x: e.dev.x, y: e.dev.y, name: "2018–2024", line: { color: C.s1, width: 2 },
+      hovertemplate: "%{x|%d %b %Y}<br>%{y:.2f}%<extra>development</extra>" },
+    { x: h.x, y: h.y, name: "Held-back: " + rule, line: { color: C.s2, width: 2 },
+      hovertemplate: "%{x|%d %b %Y}<br>%{y:.2f}%<extra>held-back</extra>" },
+  ], layout({ hovermode: "x unified", yaxis: axis({ title: { text: "Cumulative return (%)" }, ticksuffix: "" }),
+    xaxis: axis({ showspikes: true, spikecolor: C.band, spikethickness: 1, spikedash: "solid" }),
+    shapes: [{ type: "rect", xref: "x", yref: "paper", x0: lockX, x1: h.x[h.x.length - 1], y0: 0, y1: 1,
+               fillcolor: C.shade, line: { width: 0 }, layer: "below" }] }), CFG);
+}
+document.getElementById("eqRule").onchange = drawEquity;
+
+// ---- pair explorer
+const windows = [...new Set(D.pairs.map(p => p.window))].sort();
+const wSel = document.getElementById("pxWindow"), pSel = document.getElementById("pxPair");
+wSel.innerHTML = windows.map(w => {
+  const n = D.pairs.filter(p => p.window === w).length, held = w >= "2025";
+  return `<option value="${w}">${w.slice(0, 7)}${held ? " (held-back)" : ""} · ${n} pair${n > 1 ? "s" : ""}</option>`;
+}).join("");
+function fillPairs() {
+  const list = D.pairs.map((p, i) => [p, i]).filter(([p]) => p.window === wSel.value);
+  pSel.innerHTML = list.map(([p, i]) => {
+    const r = p.trades.reduce((a, t) => a + t.ret, 0);
+    return `<option value="${i}">${p.A} / ${p.B} · ${p.trades.length} trade${p.trades.length === 1 ? "" : "s"}${p.trades.length ? ", " + pct(r) : ""}</option>`;
+  }).join("");
+  drawPair();
+}
+function drawPair() {
+  const p = D.pairs[+pSel.value], b = D.bands, x0 = p.x[0], x1 = p.x[p.x.length - 1];
+  const hl = p.half_life == null ? "none (no mean reversion)" : `${p.half_life} days (time stop ${p.time_stop})`;
+  document.getElementById("pxFacts").innerHTML =
+    `<span>Sector <b>${p.sector.replace("_", " ")}</b></span><span>p-value <b>${p.p}</b></span>` +
+    `<span>Hedge ratio β <b>${p.beta}</b></span><span>Half-life <b>${hl}</b></span>`;
+  const band = (y, dash, name) => ({ type: "line", xref: "paper", x0: 0, x1: 1, y0: y, y1: y,
+                                     line: { color: C.band, width: 1, dash } });
+  const shapes = [band(b.entry, "dash"), band(-b.entry, "dash"), band(b.exit, "dot"), band(-b.exit, "dot"),
+                  band(b.stop, "solid"), band(-b.stop, "solid")];
+  p.trades.forEach(t => shapes.push({ type: "rect", xref: "x", yref: "paper", x0: t.entry, x1: t.exit,
+    y0: 0, y1: 1, fillcolor: REASON[t.reason][1], opacity: 0.18, line: { width: 0 }, layer: "below" }));
+  const traces = [{ x: p.x, y: p.z, name: "z-score", line: { color: C.ink, width: 2 },
+                    hovertemplate: "%{x|%d %b %Y}<br>z = %{y:.2f}<extra></extra>", showlegend: false }];
+  Object.entries(REASON).forEach(([k, [label, color]]) => {
+    const ts = p.trades.filter(t => t.reason === k); if (!ts.length) return;
+    traces.push({ x: ts.map(t => t.exit), y: ts.map(t => p.z[p.x.indexOf(t.exit)] ?? null),
+      mode: "markers", name: label, marker: { color, size: 11, line: { color: C.bg, width: 2 } },
+      customdata: ts.map(t => [t.entry, t.ret, t.days, t.side > 0 ? "long spread" : "short spread"]),
+      hovertemplate: `<b>${label}</b><br>%{customdata[3]}<br>entered %{customdata[0]}<br>` +
+                     "closed %{x|%Y-%m-%d} after %{customdata[2]} days<br>net %{customdata[1]:+.2f}%<extra></extra>" });
+  });
+  const lim = Math.max(b.stop + 0.8, ...p.z.map(Math.abs)) ;
+  Plotly.react("pairChart", traces, layout({ hovermode: "closest", shapes, showlegend: true,
+    yaxis: axis({ title: { text: "Spread z-score" }, range: [-lim, lim], zeroline: true }),
+    xaxis: axis({ range: [x0, x1] }),
+    annotations: [[b.entry, "entry"], [b.exit, "exit"], [b.stop, "stop"]].map(([y, t]) => ({
+      xref: "paper", x: 1, y, text: `±${y} ${t}`, showarrow: false, xanchor: "right", yanchor: "bottom",
+      font: { size: 11, color: C.ink2 } })) }), CFG);
+  const tbl = document.getElementById("pxTrades");
+  tbl.innerHTML = p.trades.length ? `<tr><th>Entry</th><th>Exit</th><th>Direction</th><th>Reason</th>
+    <th class="num">Days</th><th class="num">Net return</th></tr>` + p.trades.map(t =>
+    `<tr><td>${t.entry}</td><td>${t.exit}</td><td>${t.side > 0 ? "long spread" : "short spread"}</td>
+     <td><span class="swatch" style="background:${REASON[t.reason][1]}"></span>${REASON[t.reason][0]}</td>
+     <td class="num">${t.days}</td><td class="num">${pct(t.ret)}</td></tr>`).join("")
+    : `<tr><td style="color:${C.ink2}">No trade: |z| never crossed ${b.entry} inside the window.</td></tr>`;
+}
+wSel.onchange = fillPairs; pSel.onchange = drawPair;
+
+// ---- exits
+function drawExits() {
+  const e = D.exits[segVal("exPeriod")], keys = Object.keys(REASON);
+  const names = keys.map(k => REASON[k][0]), colors = keys.map(k => REASON[k][1]);
+  const bar = (vals, fmt, title) => [[{ type: "bar", x: names, y: vals, marker: { color: colors, cornerradius: 4 },
+    text: vals.map(fmt), textposition: "outside", cliponaxis: false, hovertemplate: "%{x}: %{text}<extra></extra>" }],
+    layout({ showlegend: false, bargap: 0.45, yaxis: axis({ title: { text: title } }), xaxis: axis({}) })];
+  Plotly.react("exCount", ...bar(keys.map(k => e[k].count), v => String(v), "Trades"), CFG);
+  Plotly.react("exMean", ...bar(keys.map(k => e[k].mean), v => pct(v), "Average net return (%)"), CFG);
+}
+seg("exPeriod", drawExits);
+
+// ---- heatmaps
+const AX = { A: ["Exit z", "Entry z", ["2", "0.5"]], B: ["Stop z", "Entry z", ["2", "4"]],
+             C: ["p-value cut-off", "Formation months", ["24", "0.05"]] };
+function drawHeat() {
+  const g = document.getElementById("gGrid").value;
+  const k = `${g}|${document.getElementById("gUni").value}|${segVal("gPeriod")}`, m = D.grids[k];
+  const vmax = Math.max(...m.ret.flat().filter(v => v != null).map(Math.abs));
+  const [xl, yl, [br, bc]] = AX[g];
+  const custom = m.ret.map((row, i) => row.map((_, j) => [m.sharpe[i][j], m.trades[i][j]]));
+  const bi = m.rows.indexOf(br), bj = m.cols.indexOf(bc);
+  Plotly.react("heat", [{ type: "heatmap", z: m.ret, x: m.cols, y: m.rows, customdata: custom,
+      zmin: -vmax, zmax: vmax, xgap: 2, ygap: 2,
+      colorscale: [[0, C.neg], [0.5, C.mid], [1, C.pos]],
+      colorbar: { title: { text: "Annual<br>return %", font: { size: 11, color: C.ink2 } }, thickness: 12 },
+      text: m.ret.map(r => r.map(v => v == null ? "" : v.toFixed(1))), texttemplate: "%{text}",
+      textfont: { size: 12, color: C.ink },
+      hovertemplate: `${yl} %{y}, ${xl} %{x}<br>annual return %{z:.2f}%<br>Sharpe %{customdata[0]}` +
+                     "<br>%{customdata[1]} trades<extra></extra>" }],
+    layout({ margin: { l: 70, r: 16, t: 10, b: 50 },
+      xaxis: axis({ title: { text: xl }, type: "category", gridcolor: "rgba(0,0,0,0)" }),
+      yaxis: axis({ title: { text: yl }, type: "category", gridcolor: "rgba(0,0,0,0)" }),
+      shapes: [{ type: "rect", xref: "x", yref: "y", x0: bj - 0.5, x1: bj + 0.5, y0: bi - 0.5, y1: bi + 0.5,
+                 line: { color: C.ink, width: 2 } }] }), CFG);
+}
+["gGrid", "gUni"].forEach(id => document.getElementById(id).onchange = drawHeat);
+seg("gPeriod", drawHeat);
+
+// ---- methods
+function drawMethods() {
+  const m = D.methods, names = m.map(r => r.name);
+  const tr = (period, label, color) => ({ type: "bar", orientation: "h", name: label, y: names,
+    x: m.map(r => r[period].ret), marker: { color, cornerradius: 4 },
+    customdata: m.map(r => [r[period].sharpe, r[period].trades]),
+    hovertemplate: `<b>%{y}</b><br>${label}: %{x:+.2f}% a year<br>Sharpe %{customdata[0]}` +
+                   "<br>%{customdata[1]} trades<extra></extra>" });
+  Plotly.react("methods", [tr("2018-2024", "2018–2024", C.s1), tr("2025-Nov2026", "2025 – Nov 2026", C.s2)],
+    layout({ barmode: "group", bargap: 0.3, bargroupgap: 0.1, hovermode: "closest",
+      margin: { l: 170, r: 16, t: 10, b: 70 }, legend: { orientation: "h", y: -0.3, x: 0 },
+      xaxis: axis({ title: { text: "Annual return (%)" }, zeroline: true }),
+      yaxis: axis({ autorange: "reversed", gridcolor: "rgba(0,0,0,0)" }) }), CFG);
+}
+
+// ---- yearly
+function drawYearly() {
+  const u = D.yearly[document.getElementById("yUni").value];
+  const tr = (d, name, color) => ({ type: "bar", name, x: d.year, y: d.ret, customdata: d.sel,
+    marker: { color, cornerradius: 4 },
+    hovertemplate: `<b>${name}</b> %{x}<br>%{y:+.2f}%<br>%{customdata} selections<extra></extra>` });
+  Plotly.react("yearly", [tr(u.rolling, "Rolling 24 months", C.s1), tr(u.expanding, "Expanding", C.s2)],
+    layout({ barmode: "group", bargap: 0.3, bargroupgap: 0.08, hovermode: "closest",
+      xaxis: axis({ dtick: 1 }), yaxis: axis({ title: { text: "Return in year (%)" } }),
+      shapes: [{ type: "rect", xref: "x", yref: "paper", x0: 2024.5, x1: 2026.5, y0: 0, y1: 1,
+                 fillcolor: C.shade, line: { width: 0 }, layer: "below" }] }), CFG);
+}
+document.getElementById("yUni").onchange = drawYearly;
+
+drawEquity(); fillPairs(); drawExits(); drawHeat(); drawMethods(); drawYearly();
+</script>
+</body>
+</html>

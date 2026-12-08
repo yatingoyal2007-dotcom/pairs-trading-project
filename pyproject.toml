@@ -1,0 +1,34 @@
+[project]
+name = "pairs-breakdown"
+version = "1.1.0"
+description = "Walk-forward study of whether breakdown of cointegrated NSE stock pairs can be predicted"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = ["pandas", "numpy", "statsmodels", "scikit-learn", "pyyaml", "yfinance",
+                "matplotlib", "reportlab"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[project.urls]
+Repository = "https://github.com/yatingoyal2007-dotcom/pairs-trading-project"
+Dashboard = "https://yatingoyal2007-dotcom.github.io/pairs-trading-project/"
+
+[tool.setuptools]
+packages = ["pairs_breakdown", "pairs_breakdown.experiments"]
+
+[tool.setuptools.package-data]
+pairs_breakdown = ["dashboard_template.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
+ignore = ["E731"]  # short lambdas are used deliberately in tests and charts

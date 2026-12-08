@@ -1,0 +1,39 @@
+data:
+  start: "2016-01-01"
+  end: "2026-12-01"          # exclusive; fixed so reruns ask for the same range
+  suffix: ".NS"
+  max_missing: 0.02          # drop a stock missing more than this share of days
+  jump_flag: 0.25            # list one-day moves bigger than this for review
+sectors:
+  private_banks: [HDFCBANK, ICICIBANK, AXISBANK, KOTAKBANK, INDUSINDBK, FEDERALBNK]
+  psu_banks: [SBIN, BANKBARODA, PNB, CANBK, UNIONBANK]
+  it: [TCS, INFY, HCLTECH, WIPRO, TECHM]
+  cement: [ULTRACEMCO, SHREECEM, AMBUJACEM, ACC, RAMCOCEM]
+  metals: [TATASTEEL, JSWSTEEL, HINDALCO, JINDALSTEL, SAIL, NMDC]
+  oil_marketing: [BPCL, HINDPETRO, IOC]
+windows:
+  formation_months: 24
+  step_months: 6              # also the length of the observation window
+  lock_from: "2025-01-01"     # final test period: not used until design is frozen
+screening:
+  p_value: 0.05
+  min_data_share: 0.95        # pair needs this share of days in the window
+backtest:
+  entry: 2.0
+  exit: 0.5
+  stop: 4.0
+  time_stop_half_lives: 3.0
+  cost: 0.001                 # assumed, per rupee traded, each leg, each side
+model:                        # fixed before the first model run
+  features: [p_value, half_life, beta_change, spread_vol]
+  min_train: 30               # labelled examples needed before predicting
+  random_trials: 1000
+  seed: 0
+expansion:                    # experiment 3, rules fixed before download
+  raw: data/raw/close_expanded.csv
+  sectors:
+    pharma: [SUNPHARMA, DRREDDY, CIPLA, LUPIN, AUROPHARMA, DIVISLAB, TORNTPHARM]
+    autos: [MARUTI, M&M, BAJAJ-AUTO, HEROMOTOCO, EICHERMOT, TVSMOTOR, ASHOKLEY]
+    fmcg: [HINDUNILVR, NESTLEIND, BRITANNIA, DABUR, MARICO, COLPAL, GODREJCP]
+    power: [NTPC, POWERGRID, TATAPOWER, NHPC]
+    nbfc: [BAJFINANCE, BAJAJFINSV, CHOLAFIN, M&MFIN]

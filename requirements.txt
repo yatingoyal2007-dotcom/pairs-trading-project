@@ -1,0 +1,11 @@
+# Exact versions the published results were produced with.
+matplotlib==3.10.8
+numpy==2.4.0
+pandas==2.3.3
+pytest==9.0.2
+PyYAML==6.0.3
+reportlab==5.0.1
+ruff==0.15.1
+scikit-learn==1.8.0
+statsmodels==0.14.6
+yfinance==1.0
