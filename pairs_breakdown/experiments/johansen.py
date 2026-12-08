@@ -65,7 +65,7 @@ def main():
         "EG (A on B) and Johansen": int((table.eg & table.johansen).sum()),
         "all three": int((table.eg & table.eg_reversed & table.johansen).sum()),
     }
-    pd.Series(agree).to_csv(OUT / "agreement.csv", header=["count"])
+    pd.Series(agree).to_csv(OUT / "agreement.csv", header=["count"], index_label="check")
     print(pd.Series(agree).to_string())
 
     lock = pd.Timestamp(cfg["windows"]["lock_from"])
