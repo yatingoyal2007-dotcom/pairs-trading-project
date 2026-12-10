@@ -46,6 +46,48 @@ It is a single page (source in `docs/index.html`) built from `results/` by `make
 The findings are negative and reported as such. They do not show that breakdown is
 unpredictable in general, only that these features on this sample did not predict it.
 
+## Why the curve is negative, and what I did about it
+
+**Where the −9.9% comes from.** Summed over 2018–2024 (fixed capital, no compounding),
+the main strategy lost 9.9%. Almost all of it came in one year:
+
+| 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 |
+|---|---|---|---|---|---|---|
+| +2.0% | +1.6% | **−9.2%** | −2.9% | +0.3% | +1.4% | −3.0% |
+
+In 2020 (COVID), 11 of the 18 trades that closed hit the stop-loss: pairs that had moved
+together for two years stopped doing so. Across all years, the 44 stop-losses lost 5.1% each
+on average, while the 34 trades that reverted made 3.8% each. Costs are not the main problem:
+without them the strategy still lost 0.95% a year.
+
+**"109 pairs" is not 109 at once.** It is the total over 17 six-month windows. At any time the
+portfolio held 2 to 12 pairs, about 6 on average.
+
+**Trading fewer pairs was tested, and it did not help reliably:**
+
+| Fewer-pairs rule | Development | Held-back 2025–26 |
+|---|---|---|
+| All selected pairs, 2018–24 (main study) | −1.44% | +0.17% |
+| Stricter test, p < 0.01, 24-month formation (2019–24) | +0.23% (39 trades) | +0.73% (8 trades) |
+| Same p < 0.01, 12-month formation (2019–24) | −3.66% | −0.83% |
+| All selected pairs, 2020–24 | −2.74% | +0.17% |
+| Only the lowest p-values, same number as the model keeps (2020–24) | −0.10% | **+2.95%** |
+| Breakdown-model filter (2020–24) | +0.07% | **−4.46%** |
+
+Annual returns after costs. Fewer pairs sometimes helped and sometimes hurt, depending on the
+period and setting. That looks like noise rather than an edge.
+
+**Why I did not tune it until it looked good.** The held-back period has now been seen. Picking
+a rule because it works on 2025–26 would make the held-back result meaningless, and with this
+many variations, one of them was bound to look good by chance. So the published numbers stay as
+they are.
+
+**What I am doing instead: a forward test.** [`FORWARD_TEST.md`](FORWARD_TEST.md) fixes one
+fewer-pairs rule (*top 3 by p-value per window*), two comparisons, and the pass/fail test, all
+before the data exists. It trades from January 2027 onward. Picks are saved and pushed at the
+start of each window, before its trading data exists, and every window will be reported here,
+good or bad. The verdict comes after four windows (end of 2028).
+
 ## Methodology
 
 **Universe.** 30 liquid NSE stocks with futures in 6 sectors (private banks, PSU banks, IT,
@@ -140,6 +182,7 @@ negative result does not depend on the choice of training window.
 ```text
 pairs-trading-project/
 ├── config.yaml                 # every setting: stocks, dates, thresholds, costs
+├── FORWARD_TEST.md             # rules for the forward test, fixed in advance
 ├── pairs_breakdown/            # the package
 │   ├── data.py                 # download, save raw, clean, quality report
 │   ├── windows.py              # rolling formation / observation windows
@@ -148,6 +191,7 @@ pairs-trading-project/
 │   ├── backtest.py             # trade simulator and performance metrics
 │   ├── model.py                # breakdown labels and walk-forward logistic regression
 │   ├── holdout.py              # one-time held-back test (refuses to rerun)
+│   ├── forward.py              # forward test on data after Nov 2026 (FORWARD_TEST.md)
 │   ├── report.py, charts.py    # screening PDF and figures
 │   ├── dashboard.py            # builds the interactive page in docs/
 │   ├── dashboard_template.html # layout and charts of that page
@@ -155,7 +199,7 @@ pairs-trading-project/
 │                               #   Kalman β, distance baseline, Johansen cross-check
 ├── docs/index.html             # interactive dashboard (GitHub Pages)
 ├── scripts/run_pipeline.py     # runs everything in order
-├── tests/                      # 29 tests: leaks, hand-calculated trades, cleaning, filters
+├── tests/                      # 33 tests: leaks, hand-calculated trades, cleaning, filters
 ├── results/                    # CSV tables, figures/, final/ (held-back), experiments/,
 │                               #   data_fingerprint.json (hash of the price data used)
 ├── .github/workflows/tests.yml # lint + tests on every push
@@ -190,6 +234,7 @@ run and will not run again. `make test`, `make pipeline`, `make experiments` and
 
 - Survivorship check: rerun on the stocks that were in the Nifty 50 at the start of 2016,
   using point-in-time index membership from NSE.
+- Run the forward test in [`FORWARD_TEST.md`](FORWARD_TEST.md) each window from January 2027.
 - Test the observation that short half-life pairs failed more often, on data after Nov 2026.
 - Real futures data with lot sizes, margin and roll.
 - Event-based features such as earnings dates.
